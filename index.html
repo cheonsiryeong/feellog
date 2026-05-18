@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>feellog | 오늘의 마음 날씨</title>
+  <style>
+    :root {
+      --pink-main: #f5a8bd;
+      --pink-deep: #cf6f8d;
+      --text-main: #4a3f42;
+      --text-sub: #7d6d72;
+      --white: rgba(255, 255, 255, 0.86);
+      --shadow: 0 18px 45px rgba(209, 126, 152, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, #ffe1eb 0, transparent 36%),
+        radial-gradient(circle at bottom right, #f8d9ff 0, transparent 32%),
+        linear-gradient(160deg, #fff7fa 0%, #ffeef4 48%, #fdf6ee 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: min(440px, 100%);
+      min-height: 720px;
+      background: var(--white);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: 36px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .petal {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: rgba(255, 201, 217, 0.42);
+      filter: blur(2px);
+      z-index: 0;
+    }
+
+    .petal.one { top: -36px; right: -34px; }
+    .petal.two {
+      bottom: 90px;
+      left: -52px;
+      background: rgba(243, 210, 255, 0.36);
+    }
+
+    .screen {
+      display: none;
+      min-height: 720px;
+      padding: 34px 26px 28px;
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.42s ease;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand {
+      text-align: center;
+      letter-spacing: 0.08em;
+      font-size: 13px;
+      color: var(--pink-deep);
+      font-weight: 700;
+      margin-bottom: 18px;
+      text-transform: lowercase;
+    }
+
+    .hero-image,
+    .result-image {
+      width: 190px;
+      height: 190px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: linear-gradient(145deg, #ffe5ed, #fffaf6);
+      box-shadow: 0 16px 34px rgba(211, 132, 157, 0.24);
+      padding: 8px;
+    }
+
+    .hero-image.fallback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 72px;
+    }
+
+    h1 {
+      font-size: 33px;
+      line-height: 1.2;
+      text-align: center;
+      margin: 0 0 14px;
+      color: #3e3438;
+    }
+
+    h2 {
+      font-size: 25px;
+      line-height: 1.35;
+      margin: 0 0 14px;
+      text-align: center;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.8;
+      color: var(--text-sub);
+      font-size: 15.5px;
+      word-break: keep-all;
+    }
+
+    .intro-text {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 28px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 28px rgba(198, 132, 151, 0.13);
+    }
+
+    .question {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .weather-list,
+    .button-list,
+    .footer-actions {
+      display: grid;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      padding: 16px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #f7a6bd, #d77d9a);
+      box-shadow: 0 12px 24px rgba(215, 125, 154, 0.28);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 30px rgba(215, 125, 154, 0.35);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--pink-deep);
+      border: 1px solid rgba(245, 168, 189, 0.55);
+      box-shadow: none;
+    }
+
+    button.small {
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+
+    .weather-button {
+      background: rgba(255, 255, 255, 0.76);
+      color: var(--text-main);
+      border: 1px solid rgba(245, 168, 189, 0.34);
+      box-shadow: 0 10px 24px rgba(206, 124, 149, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      text-align: left;
+      border-radius: 24px;
+    }
+
+    .weather-button span:first-child { font-size: 28px; }
+
+    .weather-button strong {
+      display: block;
+      font-size: 17px;
+      margin-bottom: 3px;
+    }
+
+    .weather-button small {
+      color: var(--text-sub);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .spacer { flex: 1; }
+
+    .quote-box {
+      margin-top: 18px;
+      padding: 22px 20px;
+      border-radius: 26px;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.80), rgba(255, 255, 255, 0.80)),
+        var(--result-bg, linear-gradient(145deg, #ffe5ed, #fffaf6));
+      background-size: cover;
+      background-position: center;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .quote-box p {
+      color: #5b4c50;
+      font-size: 16px;
+      text-align: center;
+    }
+
+    .audio-box,
+    .email-box { margin-top: 18px; }
+
+    audio {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .tiny {
+      text-align: center;
+      font-size: 13px;
+      color: #9b858d;
+      margin-top: 18px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid rgba(245, 168, 189, 0.5);
+      border-radius: 18px;
+      padding: 14px 15px;
+      font-size: 15px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--text-main);
+    }
+
+    .mini-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 4px 0 18px;
+    }
+
+    .mini-tabs button {
+      padding: 11px 8px;
+      font-size: 13px;
+      background: rgba(255,255,255,0.76);
+      color: var(--pink-deep);
+      border: 1px solid rgba(245, 168, 189, 0.45);
+      box-shadow: none;
+    }
+
+    .mini-tabs button.active-tab {
+      color: #fff;
+      background: linear-gradient(135deg, #f7a6bd, #d77d9a);
+    }
+
+    .quote-grid {
+      display: grid;
+      gap: 16px;
+      padding-bottom: 10px;
+    }
+
+    .save-card {
+      min-height: 360px;
+      border-radius: 30px;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 14px 32px rgba(149, 102, 128, 0.18);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .save-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(48, 38, 50, 0.56), rgba(255,255,255,0.08));
+    }
+
+    .save-card-content {
+      position: relative;
+      padding: 24px 20px;
+      color: #fff;
+      width: 100%;
+    }
+
+    .save-card-content .tag {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      background: rgba(255,255,255,0.24);
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 10px;
+      border-radius: 999px;
+      margin-bottom: 13px;
+    }
+
+    .save-card-content h3 {
+      margin: 0 0 8px;
+      font-size: 21px;
+      line-height: 1.35;
+    }
+
+    .save-card-content p {
+      color: rgba(255,255,255,0.92);
+      font-size: 15px;
+      line-height: 1.72;
+    }
+
+    .save-card-content button {
+      margin-top: 16px;
+      background: rgba(255,255,255,0.88);
+      color: #c66c8a;
+      box-shadow: none;
+    }
+
+
+    .auth-panel, .coupon-panel, .usage-panel {
+      margin-top: 18px;
+      background: rgba(255,255,255,0.66);
+      border: 1px solid rgba(245, 168, 189, 0.38);
+      border-radius: 24px;
+      padding: 18px 16px;
+      box-shadow: 0 10px 24px rgba(206, 124, 149, 0.10);
+    }
+
+    .login-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .login-grid button {
+      padding: 12px 10px;
+      font-size: 13.5px;
+      box-shadow: none;
+    }
+
+    .login-grid .naver { background: #03c75a; }
+    .login-grid .kakao { background: #fee500; color: #3c1e1e; }
+    .login-grid .instagram { background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); }
+    .login-grid .threads { background: #191919; }
+    .login-grid .tiktok { background: linear-gradient(135deg, #111, #25f4ee, #fe2c55); }
+    .login-grid .email { background: linear-gradient(135deg, #f7a6bd, #d77d9a); }
+    .email-login-panel {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.66);
+      border: 1px solid rgba(245, 168, 189, 0.38);
+      display: block;
+    }
+
+    .email-login-row {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .email-login-row input {
+      min-width: 0;
+    }
+
+    .email-login-message {
+      min-height: 18px;
+      text-align: center;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #9b6c7d;
+      line-height: 1.6;
+    }
+
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.76);
+      border: 1px solid rgba(245, 168, 189, 0.35);
+      color: var(--pink-deep);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+
+    .coupon-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .coupon-row button {
+      width: auto;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
+
+    .limit-card {
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 28px;
+      background: rgba(255,255,255,0.72);
+      border: 1px dashed rgba(207,111,141,0.45);
+    }
+
+    .limit-card h3 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 0; }
+      .app {
+        min-height: 100vh;
+        border-radius: 0;
+      }
+      .screen {
+        min-height: 100vh;
+        padding: 32px 22px 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="petal one"></div>
+    <div class="petal two"></div>
+
+    <section id="intro" class="screen active">
+      <div class="brand">feellog</div>
+      <img class="hero-image" src="images/sakura.png" alt="사쿠라 물방울 로고" onerror="this.outerHTML='<div class=&quot;hero-image fallback&quot;>🌸</div>'" />
+      <h1>오늘의 마음을<br />조용히 기록해요</h1>
+      <p class="intro-text">
+        지금 당신의 마음은 어떤 날씨인가요?<br />
+        잠시 멈춰, 내 안의 하늘을 바라보세요.<br />
+        사쿠라빛 우산 아래에서 오늘의 감정을 만나봅니다.
+      </p>
+      <div class="button-list">
+        <button onclick="showScreen('test')">오늘의 마음 날씨 확인하기</button>
+        <button class="secondary" onclick="showScreen('cards'); renderCards('all')">저장용 위로 카드 보기</button>
+      </div>
+
+      <div class="auth-panel">
+        <p><strong>후원자 로그인</strong></p>
+        <p style="margin-top: 4px; font-size: 13.5px;">펀딩 후원자는 로그인 후 쿠폰을 적용해 무제한 글귀를 열 수 있어요.</p>
+        <div id="authStatus" class="status-pill">비로그인 · 무료 3장 체험</div>
+        <div class="login-grid">
+          <button class="kakao" onclick="loginWithProvider('kakao')">카카오</button>
+          <button class="naver" onclick="loginWithProvider('naver')">네이버</button>
+          <button class="instagram" onclick="loginWithProvider('instagram')">인스타</button>
+          <button class="threads" onclick="loginWithProvider('threads')">스레드</button>
+          <button class="tiktok" onclick="loginWithProvider('tiktok')">틱톡</button>
+          <button class="email" onclick="showEmailLogin()">이메일</button>
+        </div>
+
+        <div id="emailLoginPanel" class="email-login-panel">
+          <p style="font-size: 13.5px; margin-bottom: 0;">이메일로 로그인 링크 받기</p>
+          <form class="email-login-row" onsubmit="signInWithEmail(event)">
+            <input id="authEmailInput" type="email" placeholder="이메일 주소 입력" autocomplete="email" required />
+            <button type="submit" class="small">로그인 링크 받기</button>
+          </form>
+          <p id="emailLoginMessage" class="email-login-message"></p>
+        </div>
+
+        <button class="secondary small" onclick="logoutUser()" style="margin-top: 10px;">로그아웃</button>
+      </div>
+
+      <div class="coupon-panel">
+        <p><strong>무료 프로모션 쿠폰</strong></p>
+        <p style="margin-top: 4px; font-size: 13.5px;">쿠폰을 적용하면 하루 3장 제한 없이 감성 글귀를 볼 수 있어요.</p>
+        <div class="coupon-row">
+          <input id="couponInput" type="text" placeholder="쿠폰 코드 입력" />
+          <button onclick="applyCoupon()">적용</button>
+        </div>
+        <p id="couponMessage" class="tiny"></p>
+      </div>
+      <p class="tiny">당신의 마음에 작은 우산을 씌워드릴게요.</p>
+      <div class="spacer"></div>
+    </section>
+
+    <section id="test" class="screen">
+      <div class="brand">feellog test</div>
+      <img class="hero-image" src="images/umbrella.png" alt="우산 아이콘" onerror="this.outerHTML='<div class=&quot;hero-image fallback&quot;>☂️</div>'" />
+      <div class="card question">
+        <h2>지금 당신의 마음과<br />가장 가까운 날씨는?</h2>
+        <p>정답은 없어요. 지금 가장 끌리는 마음을 골라주세요.</p>
+      </div>
+
+      <div class="weather-list">
+        <button class="weather-button" onclick="showResult('cloudy')">
+          <span>☁️</span>
+          <span><strong>흐림</strong><small>마음이 뿌옇고 조금 지쳐 있어요.</small></span>
+        </button>
+        <button class="weather-button" onclick="showResult('rainy')">
+          <span>🌧️</span>
+          <span><strong>비</strong><small>감정이 조용히 차오르고 있어요.</small></span>
+        </button>
+        <button class="weather-button" onclick="showResult('sunny')">
+          <span>☀️</span>
+          <span><strong>맑음</strong><small>조금씩 빛이 들어오고 있어요.</small></span>
+        </button>
+      </div>
+      <div class="spacer"></div>
+      <button class="secondary" onclick="showScreen('intro')">처음으로 돌아가기</button>
+    </section>
+
+    <section id="result" class="screen">
+      <div class="brand">feellog result</div>
+      <img id="resultImage" class="result-image" src="images/drop.png" alt="마음 날씨 이미지" />
+      <h2 id="resultTitle">오늘의 마음 날씨</h2>
+      <p id="resultDescription" class="intro-text"></p>
+
+      <div id="quoteBox" class="quote-box">
+        <p id="resultQuote"></p>
+      </div>
+
+      <div class="usage-panel">
+        <p id="usageText" class="tiny" style="margin-top:0;"></p>
+      </div>
+
+      <div class="footer-actions">
+        <button id="saveResultButton" onclick="downloadCurrentResult()">이 글귀 카드 저장하기</button>
+        <button class="secondary" onclick="showScreen('cards'); renderCards(currentResult || 'all')">비슷한 위로 카드 더 보기</button>
+      </div>
+
+      <div class="audio-box card">
+        <p><strong>내 목소리로 위로 듣기</strong></p>
+        <audio id="resultAudio" controls></audio>
+        <p class="tiny">아직 음성 파일을 넣지 않았다면 재생되지 않아도 괜찮아요.</p>
+      </div>
+
+      <div class="email-box card">
+        <p><strong>마음 편지 받아보기</strong></p>
+        <p style="margin: 6px 0 12px;">더 긴 위로 문장을 받아보고 싶다면 이메일을 남겨주세요.</p>
+
+        <form
+          id="emailForm"
+          action="https://docs.google.com/forms/d/e/1FAIpQLSdrGNEM4p8WCVpn_1JclDgrUHaNWrbQ8aJnyX0FQcrvuLCPeQ/formResponse"
+          method="POST"
+          target="hidden_iframe"
+          onsubmit="handleEmailSubmit()"
+        >
+          <input
+            id="emailInput"
+            type="email"
+            name="entry.366340186"
+            placeholder="your@email.com"
+            required
+          />
+
+          <input
+            id="moodInput"
+            type="hidden"
+            name="entry.1330677742"
+            value=""
+          />
+
+          <input
+            type="hidden"
+            name="entry.585220612"
+            value="feellog"
+          />
+
+          <button type="submit" style="margin-top: 12px;">마음 편지 신청하기</button>
+        </form>
+
+        <iframe name="hidden_iframe" style="display:none;"></iframe>
+
+        <p id="thanksMessage" class="tiny" style="display:none;">
+          신청이 완료되었어요. 당신의 마음에 맞는 편지를 준비할게요.
+        </p>
+        <p class="tiny">
+          남겨주신 이메일은 feellog 마음 편지 발송 용도로만 조용히 보관할게요.
+        </p>
+      </div>
+
+      <div class="footer-actions">
+        <button onclick="showScreen('test')">다시 선택하기</button>
+        <button class="secondary" onclick="showScreen('intro')">처음 화면으로</button>
+      </div>
+    </section>
+
+    <section id="cards" class="screen">
+      <div class="brand">feellog cards</div>
+      <h2>저장용 위로 카드</h2>
+      <p class="intro-text">마음에 닿는 문장을 골라 이미지로 저장해보세요.</p>
+      <div class="mini-tabs">
+        <button id="tab-all" onclick="renderCards('all')">전체</button>
+        <button id="tab-cloudy" onclick="renderCards('cloudy')">흐림</button>
+        <button id="tab-rainy" onclick="renderCards('rainy')">비</button>
+        <button id="tab-sunny" onclick="renderCards('sunny')">맑음</button>
+      </div>
+      <div id="quoteGrid" class="quote-grid"></div>
+      <div class="spacer"></div>
+      <button class="secondary" onclick="showScreen('intro')">처음 화면으로</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    let currentResult = null;
+const DAILY_FREE_LIMIT = 3;
+
+// ===== Supabase 연결 설정 =====
+// 1) Supabase Dashboard > Project Settings > API에서 Project URL과 anon public key를 복사하세요.
+// 2) 아래 두 값만 채우면 카카오/이메일 OAuth가 실제 Supabase Auth로 작동합니다.
+// 3) 네이버/인스타/스레드/틱톡은 Supabase Dashboard의 Custom OAuth/OIDC Provider를 만든 뒤
+//    SUPABASE_PROVIDER_MAP의 custom:* 이름을 그 Provider ID와 맞추세요.
+const SUPABASE_URL = "https://uxenecodjazkkuzbehpj.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_24nHIRBzlxBc-4FlfBRiuA_9Nvez952";
+
+const SUPABASE_PROVIDER_MAP = {
+  kakao: 'kakao',
+  naver: 'custom:naver',
+  instagram: 'custom:instagram',
+  threads: 'custom:threads',
+  tiktok: 'custom:tiktok'
+};
+
+const DEMO_COUPONS = ["FEELLOG-FREE", "FEELLOG-SUPPORTER", "BOOKTER", "THANKYOU"];
+let supabaseClient = null;
+let supabaseUser = null;
+
+function isSupabaseConfigured() {
+  return Boolean(
+    window.supabase &&
+    SUPABASE_URL &&
+    SUPABASE_ANON_KEY &&
+    !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+    !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE')
+  );
+}
+
+function getRedirectUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+async function initSupabaseAuth() {
+  if (!isSupabaseConfigured()) {
+    console.warn('Supabase 설정값이 아직 비어 있어 데모 모드로 실행됩니다.');
+    updateAuthUI();
+    updateUsageUI();
+    return;
+  }
+
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) console.warn('Supabase session error:', error.message);
+  supabaseUser = data?.session?.user || null;
+
+  if (supabaseUser) await syncProfileFromSupabase();
+
+  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    supabaseUser = session?.user || null;
+    if (supabaseUser) await syncProfileFromSupabase();
+    else saveUserState({ provider: 'guest', loggedIn: false, unlimited: false });
+    updateAuthUI();
+    updateUsageUI();
+  });
+
+  updateAuthUI();
+  updateUsageUI();
+}
+
+async function syncProfileFromSupabase() {
+  if (!supabaseClient || !supabaseUser) return;
+  const provider = supabaseUser.app_metadata?.provider || 'email';
+  let { data: profile, error } = await supabaseClient
+    .from('profiles')
+    .select('id,email,provider,is_unlimited,coupon_code')
+    .eq('id', supabaseUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.warn('profiles 테이블을 읽지 못했어요. supabase_schema.sql을 먼저 실행했는지 확인하세요:', error.message);
+    saveUserState({ provider, loggedIn: true, unlimited: false });
+    return;
+  }
+
+  if (!profile) {
+    const insertPayload = {
+      id: supabaseUser.id,
+      email: supabaseUser.email || '',
+      provider,
+      is_unlimited: false
+    };
+    const inserted = await supabaseClient
+      .from('profiles')
+      .insert(insertPayload)
+      .select('id,email,provider,is_unlimited,coupon_code')
+      .single();
+    profile = inserted.data;
+  }
+
+  saveUserState({
+    provider: profile?.provider || provider,
+    email: profile?.email || supabaseUser.email || '',
+    loggedIn: true,
+    unlimited: Boolean(profile?.is_unlimited),
+    couponCode: profile?.coupon_code || ''
+  });
+}
+
+const results = {
+      cloudy: {
+        label: "흐림",
+        title: "오늘의 마음 날씨: 흐림",
+        description: "지금의 당신은 조금 지쳐 있고, 마음이 선명하게 보이지 않는 날일지도 몰라요.",
+        quote: "오늘은 선명하지 않아도 괜찮아요. 흐린 날에도 꽃은 조용히 피어나고, 당신도 충분히 아름답게 존재하고 있어요.",
+        image: "images/cloudy.jpg",
+        audio: "audio/cloudy.mp3"
+      },
+      rainy: {
+        label: "비",
+        title: "오늘의 마음 날씨: 비",
+        description: "오래 참아온 감정이 조용히 흘러내리고 있는 날일 수 있어요.",
+        quote: "울고 싶은 마음은 약한 마음이 아니에요. 오래 버텨온 당신의 마음이 잠시 쉬고 싶다고 말하는 중이에요.",
+        image: "images/rainy.jpg",
+        audio: "audio/rainy.mp3"
+      },
+      sunny: {
+        label: "맑음",
+        title: "오늘의 마음 날씨: 맑음",
+        description: "당신의 마음 안에 조금씩 빛이 들어오고 있어요. 아주 천천히 회복되는 중이에요.",
+        quote: "오늘의 작은 빛이 내일의 당신을 다시 따뜻하게 비춰줄 거예요. 천천히 피어나도 괜찮아요.",
+        image: "images/sunny.jpg",
+        audio: "audio/sunny.mp3"
+      }
+    };
+
+    const quoteCards = [
+      {
+        type: "cloudy",
+        title: "흐린 날의 문장",
+        quote: "오늘은 아무것도 증명하지 않아도 괜찮아요. 당신은 쉬는 동안에도 충분히 소중해요."
+      },
+      {
+        type: "cloudy",
+        title: "느린 마음에게",
+        quote: "마음이 늦게 걷는 날에는 세상보다 한 박자 천천히 가도 괜찮아요."
+      },
+      {
+        type: "cloudy",
+        title: "선명하지 않은 날",
+        quote: "모든 하루가 반짝일 필요는 없어요. 흐린 빛도 당신의 일부예요."
+      },
+      {
+        type: "rainy",
+        title: "비 오는 마음에게",
+        quote: "울고 싶은 날은 마음이 무너지는 날이 아니라, 오래 참은 마음이 숨을 쉬는 날이에요."
+      },
+      {
+        type: "rainy",
+        title: "젖은 마음의 언어",
+        quote: "눈물은 약함의 증거가 아니라, 당신이 아직 따뜻하게 살아 있다는 신호예요."
+      },
+      {
+        type: "rainy",
+        title: "잠시 내려놓기",
+        quote: "오늘만큼은 괜찮은 척하지 않아도 괜찮아요. 비가 그치듯 마음도 천천히 잦아들 거예요."
+      },
+      {
+        type: "sunny",
+        title: "맑아지는 중",
+        quote: "아직 완전히 괜찮지 않아도 괜찮아요. 조금씩 밝아지는 중이라는 것만으로 충분해요."
+      },
+      {
+        type: "sunny",
+        title: "다시 피어나는 날",
+        quote: "당신 안의 작은 빛은 사라진 게 아니에요. 잠시 구름 뒤에 숨어 있었을 뿐이에요."
+      },
+      {
+        type: "sunny",
+        title: "오늘의 작은 빛",
+        quote: "오늘의 작은 숨 하나가 내일의 당신을 다시 따뜻하게 데려다줄 거예요."
+      }
+    ];
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      updateAuthUI();
+      updateUsageUI();
+    }
+
+    function getTodayKey() {
+      const now = new Date();
+      return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+    }
+
+    function getUserState() {
+      return JSON.parse(localStorage.getItem('feellogUser') || '{"provider":"guest","loggedIn":false,"unlimited":false}');
+    }
+
+    function saveUserState(state) {
+      localStorage.setItem('feellogUser', JSON.stringify(state));
+      updateAuthUI();
+      updateUsageUI();
+    }
+
+    function getTodayViews() {
+      const key = `feellogViews-${getTodayKey()}`;
+      return Number(localStorage.getItem(key) || 0);
+    }
+
+    function increaseTodayViews() {
+      const key = `feellogViews-${getTodayKey()}`;
+      localStorage.setItem(key, String(getTodayViews() + 1));
+      updateUsageUI();
+    }
+
+    function hasUnlimitedAccess() {
+      return getUserState().unlimited === true;
+    }
+
+    function canViewQuote() {
+      return hasUnlimitedAccess() || getTodayViews() < DAILY_FREE_LIMIT;
+    }
+
+    function showEmailLogin() {
+      const panel = document.getElementById('emailLoginPanel');
+      const input = document.getElementById('authEmailInput');
+      if (panel) panel.style.display = 'block';
+      if (input) {
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => input.focus(), 250);
+      }
+    }
+
+    async function signInWithEmail(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('authEmailInput');
+      const message = document.getElementById('emailLoginMessage');
+      const email = input ? input.value.trim() : '';
+
+      if (!email) {
+        if (message) message.textContent = '이메일 주소를 입력해주세요.';
+        return;
+      }
+
+      if (!isSupabaseConfigured()) {
+        saveUserState({ provider: 'email', loggedIn: true, unlimited: hasUnlimitedAccess() });
+        if (message) message.textContent = '데모 이메일 로그인이 적용되었어요.';
+        return;
+      }
+
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      if (message) message.textContent = '로그인 링크를 보내는 중이에요...';
+
+      const { error } = await supabaseClient.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: getRedirectUrl() }
+      });
+
+      if (error) {
+        if (message) message.textContent = `이메일 로그인 오류: ${error.message}`;
+        alert(`이메일 로그인 오류: ${error.message}`);
+      } else {
+        if (message) message.textContent = '로그인 링크를 보냈어요. 메일함에서 링크를 눌러주세요.';
+        alert('이메일로 로그인 링크를 보냈어요. 메일함에서 링크를 눌러주세요.');
+      }
+    }
+
+    async function loginWithProvider(provider) {
+      const providerNames = {
+        kakao: '카카오', naver: '네이버', instagram: '인스타그램',
+        threads: '스레드', tiktok: '틱톡', email: '이메일'
+      };
+
+      if (!isSupabaseConfigured()) {
+        saveUserState({ provider, loggedIn: true, unlimited: hasUnlimitedAccess() });
+        alert(`${providerNames[provider] || provider} 데모 로그인이 적용되었어요. 실제 OAuth를 쓰려면 index.html의 SUPABASE_URL과 SUPABASE_ANON_KEY를 채워주세요.`);
+        return;
+      }
+
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      if (provider === 'email') {
+        showEmailLogin();
+        return;
+      }
+
+      const mappedProvider = SUPABASE_PROVIDER_MAP[provider];
+      if (!mappedProvider) {
+        alert('아직 연결되지 않은 로그인 제공자예요.');
+        return;
+      }
+
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: mappedProvider,
+        options: { redirectTo: getRedirectUrl() }
+      });
+
+      if (error) {
+        alert(`${providerNames[provider] || provider} 로그인 오류: ${error.message}
+Supabase Dashboard에서 해당 Provider 설정과 Redirect URL을 확인해주세요.`);
+      }
+    }
+
+    async function logoutUser() {
+      if (supabaseClient && supabaseUser) {
+        await supabaseClient.auth.signOut();
+      }
+      saveUserState({ provider: 'guest', loggedIn: false, unlimited: false });
+    }
+
+    async function applyCoupon() {
+      const input = document.getElementById('couponInput');
+      const message = document.getElementById('couponMessage');
+      const code = (input?.value || '').trim().toUpperCase();
+
+      if (!code) {
+        if (message) message.textContent = '쿠폰 코드를 입력해주세요.';
+        return;
+      }
+
+      if (isSupabaseConfigured() && supabaseClient && supabaseUser) {
+        const { data, error } = await supabaseClient.rpc('redeem_coupon', { p_code: code });
+        if (error) {
+          if (message) message.textContent = `쿠폰 적용 오류: ${error.message}`;
+          return;
+        }
+        if (data?.ok) {
+          await syncProfileFromSupabase();
+          if (message) message.textContent = data.message || '쿠폰이 적용되었어요. 이제 제한 없이 글귀를 볼 수 있어요.';
+          if (input) input.value = '';
+          renderCards('all');
+        } else {
+          if (message) message.textContent = data?.message || '등록되지 않았거나 이미 사용된 쿠폰이에요.';
+        }
+        return;
+      }
+
+      // Supabase 설정 전에는 데모 쿠폰으로 테스트합니다.
+      if (DEMO_COUPONS.includes(code)) {
+        const state = getUserState();
+        state.unlimited = true;
+        state.couponCode = code;
+        saveUserState(state);
+        if (message) message.textContent = '데모 쿠폰이 적용되었어요. 실제 배포에서는 Supabase coupons 테이블과 연결됩니다.';
+        if (input) input.value = '';
+        renderCards('all');
+      } else {
+        if (message) message.textContent = '등록되지 않은 쿠폰이에요. 대소문자와 하이픈을 확인해주세요.';
+      }
+    }
+
+    function updateAuthUI() {
+      const state = getUserState();
+      const authStatus = document.getElementById('authStatus');
+      const providerLabel = {
+        kakao: '카카오', naver: '네이버', instagram: '인스타그램',
+        threads: '스레드', tiktok: '틱톡', email: '이메일', guest: '비로그인'
+      }[state.provider] || state.provider;
+      const label = state.loggedIn ? `${providerLabel} 로그인` : '비로그인';
+      const plan = state.unlimited ? '무제한 이용권 적용됨' : `무료 ${DAILY_FREE_LIMIT}장 체험`;
+      const mode = isSupabaseConfigured() ? 'Supabase 연결됨' : '데모 모드';
+      if (authStatus) authStatus.textContent = `${label} · ${plan} · ${mode}`;
+    }
+
+    function showLimitMessage() {
+      alert('오늘의 무료 글귀 3장을 모두 보았어요. 후원자 쿠폰을 적용하면 무제한으로 볼 수 있어요.');
+      showScreen('intro');
+    }
+
+    function showResult(type) {
+      if (!canViewQuote()) {
+        showLimitMessage();
+        return;
+      }
+      if (!hasUnlimitedAccess()) increaseTodayViews();
+      currentResult = type;
+      const data = results[type];
+      const moodInput = document.getElementById('moodInput');
+      if (moodInput) moodInput.value = data.label;
+      document.getElementById('resultTitle').textContent = data.title;
+      document.getElementById('resultDescription').textContent = data.description;
+      document.getElementById('resultQuote').textContent = data.quote;
+
+      const resultImage = document.getElementById('resultImage');
+      resultImage.src = data.image;
+      resultImage.onerror = function () { this.src = 'images/drop.png'; };
+
+      const quoteBox = document.getElementById('quoteBox');
+      quoteBox.style.setProperty('--result-bg', `url(${data.image})`);
+
+      const audio = document.getElementById('resultAudio');
+      audio.src = data.audio;
+      audio.load();
+
+      showScreen('result');
+    }
+
+    function renderCards(filter) {
+      document.querySelectorAll('.mini-tabs button').forEach(btn => btn.classList.remove('active-tab'));
+      const activeTab = document.getElementById(`tab-${filter}`);
+      if (activeTab) activeTab.classList.add('active-tab');
+
+      const grid = document.getElementById('quoteGrid');
+      grid.innerHTML = "";
+      const list = filter === "all" ? quoteCards : quoteCards.filter(card => card.type === filter);
+      const availableCount = hasUnlimitedAccess() ? list.length : Math.max(DAILY_FREE_LIMIT - getTodayViews(), 0);
+      const visibleList = hasUnlimitedAccess() ? list : list.slice(0, availableCount);
+
+      if (!hasUnlimitedAccess() && availableCount <= 0) {
+        const limit = document.createElement('article');
+        limit.className = 'limit-card';
+        limit.innerHTML = `
+          <h3>오늘의 무료 글귀를 모두 보았어요</h3>
+          <p>내일 다시 3장의 문장을 열 수 있어요.<br />후원자 쿠폰이 있다면 무제한 감성 글귀를 바로 열어보세요.</p>
+          <button onclick="showScreen('intro')" style="margin-top:16px;">쿠폰 적용하러 가기</button>
+        `;
+        grid.appendChild(limit);
+        return;
+      }
+
+      visibleList.forEach((card, index) => {
+        const realIndex = quoteCards.indexOf(card);
+        const data = results[card.type];
+        const item = document.createElement('article');
+        item.className = 'save-card';
+        item.style.backgroundImage = `url(${data.image})`;
+        item.innerHTML = `
+          <div class="save-card-content">
+            <span class="tag">feellog · ${data.label}</span>
+            <h3>${card.title}</h3>
+            <p>${card.quote}</p>
+            <button class="small" onclick="downloadQuoteCard(${realIndex})">이 카드 저장하기</button>
+          </div>
+        `;
+        grid.appendChild(item);
+      });
+
+      if (!hasUnlimitedAccess() && list.length > visibleList.length) {
+        const notice = document.createElement('article');
+        notice.className = 'limit-card';
+        notice.innerHTML = `
+          <h3>더 많은 글귀가 기다리고 있어요</h3>
+          <p>무료 체험은 하루 ${DAILY_FREE_LIMIT}장까지예요.<br />프로모션 쿠폰을 적용하면 제한 없이 볼 수 있어요.</p>
+          <button onclick="showScreen('intro')" style="margin-top:16px;">쿠폰 적용하러 가기</button>
+        `;
+        grid.appendChild(notice);
+      }
+    }
+
+    function downloadCurrentResult() {
+      const data = results[currentResult || "cloudy"];
+      createAndDownloadCard({
+        label: data.label,
+        title: data.title,
+        quote: data.quote,
+        image: data.image,
+        filename: `feellog-${currentResult || "card"}.png`
+      });
+    }
+
+    function downloadQuoteCard(index) {
+      const card = quoteCards[index];
+      const data = results[card.type];
+      createAndDownloadCard({
+        label: data.label,
+        title: card.title,
+        quote: card.quote,
+        image: data.image,
+        filename: `feellog-${card.type}-${index + 1}.png`
+      });
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && i > 0) {
+          lines.push(line.trim());
+          line = words[i] + ' ';
+        } else {
+          line = testLine;
+        }
+      }
+      lines.push(line.trim());
+      return lines;
+    }
+
+    function createAndDownloadCard({ label, title, quote, image, filename }) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+      const img = new Image();
+      img.src = image;
+
+      img.onload = function () {
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        const x = (canvas.width / 2) - (img.width / 2) * scale;
+        const y = (canvas.height / 2) - (img.height / 2) * scale;
+        ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, 'rgba(255, 245, 250, 0.22)');
+        gradient.addColorStop(0.48, 'rgba(80, 56, 78, 0.12)');
+        gradient.addColorStop(1, 'rgba(58, 38, 56, 0.68)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.24)';
+        roundRect(ctx, 74, 82, 230, 54, 27);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 28px Apple SD Gothic Neo, sans-serif';
+        ctx.fillText(`feellog · ${label}`, 102, 119);
+
+        ctx.font = '700 62px Apple SD Gothic Neo, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        const titleLines = wrapText(ctx, title, 860);
+        let currentY = 930;
+        titleLines.forEach(line => {
+          ctx.fillText(line, 90, currentY);
+          currentY += 76;
+        });
+
+        ctx.font = '400 42px Apple SD Gothic Neo, sans-serif';
+        const quoteLines = wrapText(ctx, quote, 890);
+        currentY += 24;
+        quoteLines.forEach(line => {
+          ctx.fillText(line, 90, currentY);
+          currentY += 58;
+        });
+
+        ctx.font = '400 26px Apple SD Gothic Neo, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fillText('오늘의 마음을 조용히 기록해요', 90, 1262);
+
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+
+      img.onerror = function () {
+        alert('이미지를 불러오지 못했어요. images 폴더와 파일명을 확인해주세요.');
+      };
+    }
+
+    function handleEmailSubmit() {
+      const thanksMessage = document.getElementById('thanksMessage');
+      const emailInput = document.getElementById('emailInput');
+
+      if (thanksMessage) {
+        setTimeout(() => {
+          thanksMessage.style.display = 'block';
+        }, 500);
+      }
+
+      if (emailInput) {
+        setTimeout(() => {
+          emailInput.value = '';
+        }, 700);
+      }
+    }
+
+    updateAuthUI();
+    updateUsageUI();
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+    initSupabaseAuth();
+  </script>
+</body>
+</html>
